@@ -10,18 +10,15 @@ before(async () => { app = await ouvrirApp(__dirname + "/.."); });
 after(async () => { if (app) await app.fermer(); });
 
 test("tous les fichiers audio référencés existent et sont des MP3", async () => {
-  const r = await app.page.evaluate(async () => {
-    const ko = [];
-    let n = 0;
-    for (const m of EMBED_MOTS) for (const f of (m.audio || [])) {
-      n++;
-      const rep = await fetch(f);
-      const b = new Uint8Array(await rep.arrayBuffer());
-      const mp3 = (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0);
-      if (!rep.ok || b.length < 1000 || !mp3) ko.push(`${m.kh} ${f} ${rep.status} ${b.length}`);
-    }
-    return { n, ko };
-  });
+  const fichiers = await app.page.evaluate(() => EMBED_MOTS.flatMap(m => (m.audio || []).map(f => ({ kh: m.kh, f }))));
+  const r = { n: fichiers.length, ko: [] };
+  /* Demande faite par le test et non par la page : sa politique de sécurité interdit tout appel réseau. */
+  for (const { kh, f } of fichiers) {
+    const rep = await app.page.request.get(new URL(f, app.url).href);
+    const b = await rep.body();
+    const mp3 = (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0);
+    if (!rep.ok() || b.length < 1000 || !mp3) r.ko.push(`${kh} ${f} ${rep.status()} ${b.length}`);
+  }
   assert.ok(r.n > 100, `seulement ${r.n} fichiers référencés`);
   assert.deepEqual(r.ko, []);
 });

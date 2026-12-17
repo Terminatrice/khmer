@@ -52,6 +52,14 @@ kheng.info ne publie pas de licence : la republication dans ce dépôt public es
 | `a_valider` | non confirmé en dictionnaire, ou romanisation introuvable. À faire valider par un locuteur natif avant apprentissage. |
 | `non_verifie` | réservé aux entrées non contrôlées |
 
+## Sécurité
+
+L'app partage l'adresse `terminatrice.github.io` avec Liànxí, qui garde un jeton GitHub dans le navigateur.
+
+- La balise `Content-Security-Policy` de `index.html` n'autorise que les fichiers de l'app et les polices Google. Une nouvelle source extérieure s'ajoute là.
+- Le build refuse toute balise dans les données, hors `<b>` dans les gabarits.
+- Limite : la politique bloque les envois en arrière-plan depuis la page, pas une navigation vers un autre site, et elle ne sépare pas les deux apps. Seule une adresse distincte le ferait.
+
 ## Tester en local
 
 ```

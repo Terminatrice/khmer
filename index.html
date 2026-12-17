@@ -2,6 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- Cette app partage l'adresse terminatrice.github.io avec Liànxí, qui y garde un jeton GitHub :
+     la page ne charge que ses propres fichiers et les polices Google, et ne peut rien envoyer
+     en arrière-plan (fetch, images, scripts, formulaires). Une navigation vers un autre site
+     reste possible. Une nouvelle source s'ajoute ici. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ចេះ · Khmer</title>
 <link rel="manifest" href="manifest.json">
@@ -220,6 +225,8 @@ const KEY = "khmer-app-v1";
    neufs   : mots découverts aujourd'hui, borné par NOUVEAUX_PAR_JOUR */
 let S = {mots:{}, blocs:{}, vus:{}, lecons:{}, jour:null, faits:0, neufs:0};
 try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+/* Ces deux compteurs sont affichés tels quels, et le stockage est commun à tout le site. */
+S.faits = Number(S.faits)||0; S.neufs = Number(S.neufs)||0;
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
 
 const MOTS = new Map(EMBED_MOTS.map(m => [m.id, m]));
@@ -470,7 +477,7 @@ function rendCarte(el, reste, b){
       <h2>${esc(b.titre)}</h2>
       <div class="card">
         <p class="regle">${esc(b.regle)}</p>
-        ${b.gabarit?`<div class="gabarit">${b.gabarit}</div>`:``}
+        ${b.gabarit?`<div class="gabarit">${gab(b.gabarit)}</div>`:``}
         <h3>Les ${mots.length} mots du bloc</h3>
         ${mots.map(m=>`<div class="entry">
           <span class="kh">${esc(m.kh)}</span>
@@ -536,9 +543,9 @@ function rendCarte(el, reste, b){
     el.innerHTML = entete + `
       <div class="card">
         <p style="font-size:1.15rem">${esc(e.question)}</p>
-        ${e.gabarit?`<div class="gabarit">${e.gabarit.replace("___","<b>___</b>")}</div>`:``}
+        ${e.gabarit?`<div class="gabarit">${gab(e.gabarit).replace("___","<b>___</b>")}</div>`:``}
         <div class="opts" id="opts">
-          ${e.options.map((o,i)=>`<button onclick="choisir(${i})">${o}</button>`).join("")}
+          ${e.options.map((o,i)=>`<button onclick="choisir(${i})">${esc(o)}</button>`).join("")}
         </div>
         <div id="ans" class="hidden">
           <div class="call"><strong>Pourquoi.</strong> ${esc(e.explication)}</div>
@@ -600,7 +607,7 @@ function vueBloc(){
         </div>
         <div class="bloc-b">
           <p class="regle">${esc(b.regle)}</p>
-          ${b.gabarit?`<div class="gabarit">${b.gabarit}</div>`:``}
+          ${b.gabarit?`<div class="gabarit">${gab(b.gabarit)}</div>`:``}
           <div class="row" style="margin-bottom:.4rem">
             <button class="act${en?" pri":""}" onclick="choisirBloc('${b.id}')">
               ${en?"Bloc en cours":"Travailler ce bloc"}</button>
@@ -736,12 +743,12 @@ function ecrPrincipe(){
   <h3>Par où commencer</h3>
   <p>${inv.length} voyelles se lisent <strong>pareil dans les deux séries</strong>.
   Elles ne demandent aucun arbitrage, c'est le point d'entrée le moins coûteux :</p>
-  <div class="gabarit">${inv.map(v=>`${v.kh} <span class="ipa">${v.a}</span>`).join(" &nbsp;·&nbsp; ")}</div>
+  <div class="gabarit">${inv.map(v=>`${esc(v.kh)} <span class="ipa">${esc(v.a)}</span>`).join(" &nbsp;·&nbsp; ")}</div>
   <p class="muted">Toutes les autres imposent de savoir d'abord à quelle série
   appartient la consonne. C'est ce que l'entraînement fait travailler.</p>
   ${A.voyelles.filter(v=>v.conditionnelle).length ? `<div class="call">
     <p><strong>Un cas mis de côté.</strong>
-    ${A.voyelles.filter(v=>v.conditionnelle).map(v=>v.kh).join(", ")} se lit différemment
+    ${A.voyelles.filter(v=>v.conditionnelle).map(v=>esc(v.kh)).join(", ")} se lit différemment
     selon qu'une consonne finale est écrite ou non. Cette voyelle est retirée de
     l'entraînement tant que cette règle n'est pas abordée, mais elle reste dans
     le tableau.</p></div>` : ``}
@@ -935,6 +942,11 @@ function statutPill(m){
 function esc(s){
   return String(s==null?"":s).replace(/[&<>"]/g, c =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+/* Un gabarit peut mettre un mot en gras (<b>) et contenir des espaces insécables ;
+   tout le reste s'affiche comme du texte. */
+function gab(s){
+  return esc(s).replace(/&lt;(\/?)b&gt;/g,"<$1b>").replace(/&amp;nbsp;/g,"&nbsp;");
 }
 
 go("rev");
