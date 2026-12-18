@@ -137,7 +137,6 @@ test("aucun texte des données ne devient du HTML, sur aucun écran", async () =
           rendCarte(el, 1, b); controle("révision " + id);
         }
         (b.exercices || []).forEach((ex, i) => {
-          if (!ex.options) return;   // exercices sans choix : l'écran plante déjà, à corriger à part
           courant = { k: "ex", ex, id: b.id + ":ex" + i, bloc: b }; rendCarte(el, 1, b); controle("exercice " + b.id + " " + i);
         });
         S.choisi = b.id; S.lecons[b.id] = jour; (b.mots || []).forEach(id => { S.vus[id] = jour; S.mots[id] = { n: 1, gap: 9, du: "9999-01-01", best: 0 }; });

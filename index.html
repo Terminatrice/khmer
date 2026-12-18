@@ -379,6 +379,8 @@ function file(){
   }
 
   (b.exercices||[]).forEach((e,i) => {
+    // un exercice sur un mot attend, comme sa carte, le lendemain de la découverte
+    if(e.mot != null && (!S.vus[e.mot] || S.vus[e.mot] === AUJ())) return;
     const key = b.id+":ex"+i;
     if(du(key)) exos.push({k:"ex", ex:e, id:key, bloc:b});
   });
@@ -516,12 +518,16 @@ function rendCarte(el, reste, b){
     return;
   }
 
-  if(c.k === "mot"){
-    const m = c.mot;
-    const prod = Math.random() < .5;   // moitié reconnaissance, moitié production
+  /* Les exercices « sens » et « production » n'ont pas de choix : ils se jouent
+     comme une carte de révision, dans le sens que leur type impose. */
+  if(c.k === "mot" || !c.ex.options){
+    const m = c.mot || MOTS.get(c.ex.mot);
+    const prod = c.ex ? c.ex.type === "production"
+                      : Math.random() < .5;   // moitié reconnaissance, moitié production
     c.prod = prod;
     el.innerHTML = entete + `
       <div class="card q">
+        ${c.ex?`<p class="muted">${esc(c.ex.explication)}</p>`:``}
         ${prod
           ? `<div class="prompt-fr">${esc(m.fr)}</div>`
           : `<div class="prompt-kh kh">${esc(m.kh)}</div>
@@ -564,7 +570,7 @@ function reveler(){
 }
 
 function noter(juste){
-  repond(courant.mot.id, juste);
+  repond(courant.ex ? courant.id : courant.mot.id, juste);
   vueRev();
 }
 
